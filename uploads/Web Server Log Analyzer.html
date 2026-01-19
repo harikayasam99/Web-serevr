@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Concepts Case Study: Web Server Log Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .slides-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .slide {
+            display: none;
+            padding: 50px;
+            min-height: 600px;
+        }
+        
+        .slide.active {
+            display: block;
+        }
+        
+        h1 {
+            color: #1a2980;
+            font-size: 3em;
+            margin-bottom: 20px;
+            border-bottom: 5px solid #26d0ce;
+            padding-bottom: 15px;
+        }
+        
+        h2 {
+            color: #1a2980;
+            font-size: 2.2em;
+            margin: 25px 0 15px 0;
+        }
+        
+        h3 {
+            color: #26d0ce;
+            font-size: 1.5em;
+            margin: 20px 0 10px 0;
+        }
+        
+        .concept-badge {
+            display: inline-block;
+            background: #1a2980;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-weight: bold;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            overflow-x: auto;
+            font-size: 0.9em;
+            border-left: 5px solid #26d0ce;
+        }
+        
+        .comment {
+            color: #75715e;
+        }
+        
+        .string {
+            color: #e6db74;
+        }
+        
+        .keyword {
+            color: #f92672;
+        }
+        
+        .function {
+            color: #66d9ef;
+        }
+        
+        .problem-box {
+            background: #ffeaa7;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #fdcb6e;
+        }
+        
+        .solution-box {
+            background: #d1ecf1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #0c5460;
+        }
+        
+        .visualization {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .log-line {
+            font-family: monospace;
+            padding: 10px;
+            background: #2d2d2d;
+            color: white;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 50px;
+            background: #f8f9fa;
+            border-top: 2px solid #ddd;
+        }
+        
+        button {
+            padding: 12px 30px;
+            background: #1a2980;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #26d0ce;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .slide-counter {
+            color: #1a2980;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .example-log {
+            width: 100%;
+            height: 150px;
+            background: #2d2d2d;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .highlight {
+            background-color: #fffacd;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .comparison {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .comparison > div {
+            flex: 1;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .bad {
+            background: #ffebee;
+            border: 2px solid #ef5350;
+        }
+        
+        .good {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+        }
+        
+        .flow-diagram {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .flow-step {
+            background: #1a2980;
+            color: white;
+            padding: 15px;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .flow-arrow {
+            font-size: 1.5em;
+            color: #26d0ce;
+        }
+        
+        @media (max-width: 768px) {
+            .slide {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .comparison {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="slides-container">
+        <!-- Slide 1: Title -->
+        <div class="slide active" id="slide1">
+            <h1>📊 Case Study: Web Server Log Analyzer</h1>
+            <div class="visualization">
+                <div style="flex: 1; text-align: center;">
+                    <h2 style="color: #1a2980;">The Problem</h2>
+                    <p style="font-size: 1.2em; margin-top: 20px;">A startup's web server generates massive log files. They need to analyze them but:</p>
+                    <ul style="margin: 20px 0 0 30px; font-size: 1.1em;">
+                        <li>Files are huge (GBs of data)</li>
+                        <li>Some logs are corrupted</li>
+                        <li>Analysis crashes halfway</li>
+                        <li>Memory issues with large files</li>
+                    </ul>
+                </div>
+                <div style="flex: 1; text-align: center;">
+                    <h2 style="color: #26d0ce;">Python Concepts We'll Use</h2>
+                    <div style="margin-top: 30px;">
+                        <span class="concept-badge">File Operations</span>
+                        <span class="concept-badge">Exception Handling</span>
+                        <span class="concept-badge">Context Managers</span>
+                        <span class="concept-badge">Debugging</span>
+                        <span class="concept-badge">Generators</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="problem-box">
+                <h3>🎯 Learning Objectives:</h3>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Process large files efficiently</li>
+                    <li>Handle errors gracefully</li>
+                    <li>Use context managers for resources</li>
+                    <li>Debug complex data processing</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 2: The Log File Format -->
+        <div class="slide" id="slide2">
+            <h2>📝 Understanding Server Logs</h2>
+            
+            <div class="example-log">
+127.0.0.1 - - [10/Oct/2023:14:30:01 +0000] "GET /home HTTP/1.1" 200 1234<br>
+192.168.1.1 - - [10/Oct/2023:14:30:02 +0000] "POST /login HTTP/1.1" 200 567<br>
+ERROR: Invalid request format<br>
+203.0.113.195 - - [10/Oct/2023:14:30:03 +0000] "GET /products HTTP/1.1" 404 234<br>
+72.14.199.147 - - [10/Oct/2023:14:30:04 +0000] "GET /contact HTTP/1.1" 200 3456<br>
+MALFORMED LINE<br>
+54.241.32.108 - - [10/Oct/2023:14:30:05 +0000] "GET /about HTTP/1.1" 500 0<br>
+            </div>
+            
+            <h3>Log Components:</h3>
+            <ul style="margin-left: 20px; margin-top: 10px; font-size: 1.1em;">
+                <li><span class="highlight">IP Address</span>: Who made the request</li>
+                <li><span class="highlight">Timestamp</span>: When it happened</li>
+                <li><span class="highlight">HTTP Method</span>: GET, POST, etc.</li>
+                <li><span class="highlight">Endpoint</span>: /home, /login, etc.</li>
+                <li><span class="highlight">Status Code</span>: 200 (OK), 404 (Not Found), 500 (Error)</li>
+                <li><span class="highlight">Response Size</span>: Bytes sent back</li>
+            </ul>
+            
+            <div class="solution-box">
+                <h3>⚠️ Challenges in Real Logs:</h3>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                    <li>Some lines are malformed/corrupted</li>
+                    <li>Files can be several gigabytes</li>
+                    <li>Need to process line by line (can't load all in memory)</li>
+                    <li>Network errors during file reading</li>
+                    <li>Need to resume if process crashes</li>
+                </ol>
+            </div>
+        </div>
+        
+        <!-- Slide 3: Basic File Operations (The Naive Way) -->
+        <div class="slide" id="slide3">
+            <h2>🔧 Basic File Operations - The Naive Approach</h2>
+            <div class="concept-badge">File Operations</div>
+            
+            <div class="comparison">
+                <div class="bad">
+                    <h3>❌ The Problematic Way</h3>
+                    <div class="code-block">
+<span class="keyword">def</span> <span class="function">analyze_logs_naive</span>(filename):
+    <span class="comment"># Read entire file into memory - DANGEROUS!</span>
+    <span class="keyword">with</span> <span class="function">open</span>(filename, <span class="string">'r'</span>) <span class="keyword">as</span> f:
+        all_lines = f.<span class="function">readlines</span>() <span class="comment"># Reads GBs into RAM!</span>
+    
+    results = {
+        <span class="string">'total_requests'</span>: <span class="function">len</span>(all_lines),
+        <span class="string">'status_codes'</span>: {},
+        <span class="string">'errors'</span>: []
+    }
+    
+    <span class="keyword">for</span> line <span class="keyword">in</span> all_lines:
+        <span class="keyword">try</span>:
+            <span class="comment"># Process line (might fail!)</span>
+            status_code = extract_status_code(line)
+            results[<span class="string">'status_codes'</span>][status_code] += 1
+        <span class="keyword">except</span>:
+            <span class="comment"># Silent failure - bad!</span>
+            <span class="keyword">pass</span>
+    
+    <span class="keyword">return</span> results
+                    </div>
+                </div>
+                
+                <div class="good">
+                    <h3>✅ Better Approach</h3>
+                    <div class="code-block">
+<span class="keyword">def</span> <span class="function">analyze_logs_better</span>(filename):
+    <span class="comment"># Process line by line - Memory efficient</span>
+    results = {
+        <span class="string">'total_requests'</span>: 0,
+        <span class="string">'status_codes'</span>: {},
+        <span class="string">'errors'</span>: []
+    }
+    
+    <span class="keyword">try</span>:
+        <span class="keyword">with</span> <span class="function">open</span>(filename, <span class="string">'r'</span>) <span class="keyword">as</span> f:
+            <span class="keyword">for</span> line_num, line <span class="keyword">in</span> <span class="function">enumerate</span>(f, 1):
+                results[<span class="string">'total_requests'</span>] += 1
+                <span class="keyword">try</span>:
+                    <span class="comment"># Process each line</span>
+                    process_log_line(line, results)
+                <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+                    results[<span class="string">'errors'</span>].append({
+                        <span class="string">'line'</span>: line_num,
+                        <span class="string">'error'</span>: <span class="function">str</span>(e)
+                    })
+    <span class="keyword">except</span> FileNotFoundError:
+        <span class="keyword">print</span>(<span class="string">f"File {filename} not found!"</span>)
+        <span class="keyword">return</span> <span class="keyword">None</span>
+    
+    <span class="keyword">return</span> results
+                    </div>
+                </div>
+            </div>
+            
+            <div class="solution-box">
+                <h3>💡 Key Improvements:</h3>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                    <li><strong>Memory Efficient:</strong> Reads line by line using file iteration</li>
+                    <li><strong>Error Tracking:</strong> Records errors instead of silently passing</li>
+                    <li><strong>File Not Found:</strong> Handles missing files gracefully</li>
+                    <li><strong>Line Numbers:</strong> Tracks where errors occur</li>
+                </ol>
+            </div>
+        </div>
+        
+        <!-- Slide 4: Exception Handling in Action -->
+        <div class="slide" id="slide4">
+            <h2>🛡️ Robust Exception Handling</h2>
+            <div class="concept-badge">Exception Handling</div>
+            
+            <div class="code-block">
+<span class="keyword">class</span> <span class="function">LogParser</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(<span class="keyword">self</span>):
+        <span class="keyword">self</span>.error_log = []
+        <span class="keyword">self</span>.stats = defaultdict(int)
+    
+    <span class="keyword">def</span> <span class="function">parse_line</span>(<span class="keyword">self</span>, line_num, line):
+        <span class="comment"># Multiple specific exception handlers</span>
+        <span class="keyword">try</span>:
+            <span class="comment"># Try to split the log line</span>
+            parts = line.strip().split()
+            
+            <span class="keyword">if</span> <span class="function">len</span>(parts) &lt; 10:
+                <span class="keyword">raise</span> ValueError(<span class="string">f"Line too short: {len(parts)} parts"</span>)
+            
+            ip_address = parts[0]
+            timestamp = parts[3][1:]  <span class="comment"># Remove '['</span>
+            request = parts[5][1:]    <span class="comment"># Remove '"'</span>
+            status_code = int(parts[8])
+            response_size = int(parts[9]) <span class="keyword">if</span> parts[9].isdigit() <span class="keyword">else</span> 0
+            
+            <span class="keyword">return</span> {
+                <span class="string">'ip'</span>: ip_address,
+                <span class="string">'timestamp'</span>: timestamp,
+                <span class="string">'status'</span>: status_code,
+                <span class="string">'size'</span>: response_size
+            }
+            
+        <span class="keyword">except</span> ValueError <span class="keyword">as</span> e:
+            <span class="comment"># Handle conversion errors (int() failures)</span>
+            <span class="keyword">self</span>.error_log.append({
+                <span class="string">'type'</span>: <span class="string">'ValueError'</span>,
+                <span class="string">'line'</span>: line_num,
+                <span class="string">'message'</span>: <span class="function">str</span>(e),
+                <span class="string">'line_content'</span>: line[:100]  <span class="comment"># First 100 chars</span>
+            })
+            <span class="keyword">return</span> <span class="keyword">None</span>
+            
+        <span class="keyword">except</span> IndexError <span class="keyword">as</span> e:
+            <span class="comment"># Handle missing fields</span>
+            <span class="keyword">self</span>.error_log.append({
+                <span class="string">'type'</span>: <span class="string">'IndexError'</span>,
+                <span class="string">'line'</span>: line_num,
+                <span class="string">'message'</span>: <span class="string">"Missing fields in log line"</span>,
+                <span class="string">'line_content'</span>: line[:100]
+            })
+            <span class="keyword">return</span> <span class="keyword">None</span>
+            
+        <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+            <span class="comment"># Catch-all for unexpected errors</span>
+            <span class="keyword">self</span>.error_log.append({
+                <span class="string">'type'</span>: <span class="string">'Unexpected'</span>,
+                <span class="string">'line'</span>: line_num,
+                <span class="string">'message'</span>: <span class="function">str</span>(e),
+                <span class="string">'line_content'</span>: line[:100]
+            })
+            <span class="keyword">raise</span>  <span class="comment"># Re-raise unexpected errors</span>
+            </div>
+            
+            <div class="solution-box">
+                <h3>🎯 Exception Handling Best Practices:</h3>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li><strong>Be Specific:</strong> Catch specific exceptions (ValueError, IndexError)</li>
+                    <li><strong>Log Details:</strong> Record line numbers and context</li>
+                    <li><strong>Don't Swallow:</strong> Re-raise unexpected exceptions</li>
+                    <li><strong>Recover Gracefully:</strong> Continue processing other lines</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 5: Context Managers -->
+        <div class="slide" id="slide5">
+            <h2>🔗 Advanced Context Managers</h2>
+            <div class="concept-badge">Context Managers</div>
+            
+            <h3>Why Context Managers?</h3>
+            <div class="visualization">
+                <div style="flex: 1;">
+                    <h4>Without Context Manager:</h4>
+                    <div class="code-block" style="font-size: 0.8em;">
+file = <span class="function">open</span>(<span class="string">'huge.log'</span>, <span class="string">'r'</span>)
+<span class="keyword">try</span>:
+    <span class="comment"># Process file</span>
+    data = file.read(1024)
+    <span class="comment"># What if error happens here?</span>
+    process(data)
+<span class="keyword">finally</span>:
+    file.close() <span class="comment"># Must remember this!</span>
+                    </div>
+                </div>
+                <div style="flex: 1;">
+                    <h4>With Context Manager:</h4>
+                    <div class="code-block" style="font-size: 0.8em;">
+<span class="keyword">with</span> <span class="function">open</span>(<span class="string">'huge.log'</span>, <span class="string">'r'</span>) <span class="keyword">as</span> file:
+    data = file.read(1024)
+    process(data)
+<span class="comment"># File automatically closed!</span>
+<span class="comment"># Even if error occurs!</span>
+                    </div>
+                </div>
+            </div>
+            
+            <h3>Custom Context Manager for Log Analysis:</h3>
+            <div class="code-block">
+<span class="keyword">class</span> <span class="function">LogAnalysisSession</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(<span class="keyword">self</span>, log_file, output_file):
+        <span class="keyword">self</span>.log_file = log_file
+        <span class="keyword">self</span>.output_file = output_file
+        <span class="keyword">self</span>.start_time = <span class="keyword">None</span>
+        <span class="keyword">self</span>.log_handle = <span class="keyword">None</span>
+        <span class="keyword">self</span>.output_handle = <span class="keyword">None</span>
+    
+    <span class="keyword">def</span> <span class="function">__enter__</span>(<span class="keyword">self</span>):
+        <span class="comment"># Setup - automatically called when entering 'with'</span>
+        <span class="keyword">self</span>.start_time = time.time()
+        <span class="keyword">print</span>(<span class="string">f"Starting log analysis at {self.start_time}"</span>)
+        
+        <span class="keyword">self</span>.log_handle = <span class="function">open</span>(<span class="keyword">self</span>.log_file, <span class="string">'r'</span>)
+        <span class="keyword">self</span>.output_handle = <span class="function">open</span>(<span class="keyword">self</span>.output_file, <span class="string">'w'</span>)
+        
+        <span class="keyword">return</span> <span class="keyword">self</span>  <span class="comment"># Return the object for use in 'with' block</span>
+    
+    <span class="keyword">def</span> <span class="function">__exit__</span>(<span class="keyword">self</span>, exc_type, exc_val, exc_tb):
+        <span class="comment"># Cleanup - automatically called when exiting 'with'</span>
+        end_time = time.time()
+        duration = end_time - <span class="keyword">self</span>.start_time
+        
+        <span class="keyword">print</span>(<span class="string">f"Analysis completed in {duration:.2f} seconds"</span>)
+        
+        <span class="keyword">if</span> <span class="keyword">self</span>.log_handle:
+            <span class="keyword">self</span>.log_handle.close()
+        <span class="keyword">if</span> <span class="keyword">self</span>.output_handle:
+            <span class="keyword">self</span>.output_handle.close()
+        
+        <span class="keyword">if</span> exc_type:
+            <span class="comment"># Handle any exception that occurred</span>
+            <span class="keyword">print</span>(<span class="string">f"Warning: Exception occurred: {exc_type.__name__}"</span>)
+            <span class="comment"># Return True to suppress the exception, False to propagate</span>
+            <span class="keyword">return</span> <span class="keyword">False</span>
+        
+        <span class="keyword">return</span> <span class="keyword">True</span>
+    
+    <span class="keyword">def</span> <span class="function">analyze</span>(<span class="keyword">self</span>):
+        <span class="comment"># Use the open handles</span>
+        <span class="keyword">for</span> line <span class="keyword">in</span> <span class="keyword">self</span>.log_handle:
+            <span class="comment"># Process each line</span>
+            result = process_log_line(line)
+            <span class="keyword">self</span>.output_handle.write(<span class="function">str</span>(result) + <span class="string">'\n'</span>)
+
+<span class="comment"># Usage:</span>
+<span class="keyword">with</span> <span class="function">LogAnalysisSession</span>(<span class="string">'server.log'</span>, <span class="string">'results.txt'</span>) <span class="keyword">as</span> analyzer:
+    analyzer.analyze()
+<span class="comment"># Files automatically closed, even if error occurs!</span>
+            </div>
+        </div>
+        
+        <!-- Slide 6: Debugging Techniques -->
+        <div class="slide" id="slide6">
+            <h2>🐛 Debugging Complex Log Processing</h2>
+            <div class="concept-badge">Debugging</div>
+            
+            <h3>The Bug Hunt: Why is our analysis slow?</h3>
+            
+            <div class="flow-diagram">
+                <div class="flow-step">1</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">2</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">3</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">4</div>
+            </div>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <div style="display: inline-block; text-align: left;">
+                    <p>1. <strong>Reproduce</strong> - Make bug happen consistently</p>
+                    <p>2. <strong>Isolate</strong> - Find what triggers it</p>
+                    <p>3. <strong>Fix</strong> - Write the solution</p>
+                    <p>4. <strong>Test</strong> - Ensure it doesn't break</p>
+                </div>
+            </div>
+            
+            <h3>Debugging Tools in Action:</h3>
+            <div class="code-block">
+<span class="keyword">import</span> logging
+<span class="keyword">import</span> pdb  <span class="comment"># Python Debugger</span>
+
+<span class="comment"># Setup logging for debugging</span>
+logging.basicConfig(
+    level=logging.DEBUG,
+    format=<span class="string">'%(asctime)s - %(levelname)s - %(message)s'</span>,
+    filename=<span class="string">'debug.log'</span>
+)
+
+<span class="keyword">def</span> <span class="function">debug_slow_processing</span>(filename):
+    logger = logging.getLogger(__name__)
+    logger.info(<span class="string">f"Starting analysis of {filename}"</span>)
+    
+    <span class="keyword">try</span>:
+        <span class="keyword">with</span> <span class="function">open</span>(filename, <span class="string">'r'</span>) <span class="keyword">as</span> f:
+            line_count = 0
+            <span class="keyword">for</span> line <span class="keyword">in</span> f:
+                line_count += 1
+                
+                <span class="comment"># DEBUG: Check every 10000 lines</span>
+                <span class="keyword">if</span> line_count % 10000 == 0:
+                    logger.debug(<span class="string">f"Processed {line_count} lines"</span>)
+                    <span class="keyword">print</span>(<span class="string">f"Progress: {line_count} lines"</span>)  <span class="comment"># Visual feedback</span>
+                
+                <span class="comment"># SUSPECTED BUG: Regular expression is slow!</span>
+                <span class="keyword">import</span> re
+                
+                <span class="comment"># BAD: Compiling regex inside loop</span>
+                <span class="comment"># pattern = re.compile(r'\d{3}')  # DON'T DO THIS!</span>
+                
+                <span class="comment"># GOOD: Pre-compile outside loop</span>
+                <span class="comment"># pattern = re.compile(r'\d{3}')  # DO THIS BEFORE LOOP</span>
+                
+                <span class="comment"># Use Python Debugger to inspect</span>
+                <span class="keyword">if</span> <span class="string">"ERROR"</span> <span class="keyword">in</span> line:
+                    logger.warning(<span class="string">f"Found error at line {line_count}"</span>)
+                    <span class="comment"># pdb.set_trace()  # Uncomment to pause and inspect</span>
+                
+                <span class="comment"># Process the line</span>
+                process_log_line(line)
+    
+    <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+        logger.error(<span class="string">f"Error at line {line_count}: {str(e)}"</span>)
+        <span class="comment"># Post-mortem debugging</span>
+        <span class="keyword">import</span> traceback
+        traceback.print_exc()
+        <span class="comment"># pdb.post_mortem()  # Debug after crash</span>
+    
+    logger.info(<span class="string">f"Completed: {line_count} lines processed"</span>)
+            </div>
+        </div>
+        
+        <!-- Slide 7: Complete Solution -->
+        <div class="slide" id="slide7">
+            <h2>🚀 Complete Log Analyzer Solution</h2>
+            <div class="concept-badge">All Concepts Combined</div>
+            
+            <div class="code-block">
+<span class="keyword">import</span> json
+<span class="keyword">from</span> collections <span class="keyword">import</span> defaultdict
+<span class="keyword">from</span> datetime <span class="keyword">import</span> datetime
+<span class="keyword">import</span> logging
+
+<span class="keyword">class</span> <span class="function">ServerLogAnalyzer</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(<span class="keyword">self</span>, log_file):
+        <span class="keyword">self</span>.log_file = log_file
+        <span class="keyword">self</span>.setup_logging()
+        
+    <span class="keyword">def</span> <span class="function">setup_logging</span>(<span class="keyword">self</span>):
+        <span class="comment"># Context manager for logging setup</span>
+        logging.basicConfig(
+            level=logging.INFO,
+            format=<span class="string">'%(asctime)s - %(name)s - %(levelname)s - %(message)s'</span>
+        )
+        <span class="keyword">self</span>.logger = logging.getLogger(__name__)
+    
+    <span class="keyword">def</span> <span class="function">analyze</span>(<span class="keyword">self</span>):
+        <span class="keyword">self</span>.logger.info(<span class="string">f"Starting analysis of {self.log_file}"</span>)
+        
+        results = defaultdict(int)
+        errors = []
+        
+        <span class="keyword">try</span>:
+            <span class="comment"># File operation with context manager</span>
+            <span class="keyword">with</span> <span class="function">open</span>(<span class="keyword">self</span>.log_file, <span class="string">'r'</span>, encoding=<span class="string">'utf-8'</span>) <span class="keyword">as</span> file:
+                
+                <span class="keyword">for</span> line_num, line <span class="keyword">in</span> <span class="function">enumerate</span>(file, 1):
+                    
+                    <span class="comment"># Exception handling for each line</span>
+                    <span class="keyword">try</span>:
+                        parsed = <span class="keyword">self</span>.parse_log_line(line)
+                        
+                        <span class="keyword">if</span> parsed:
+                            <span class="comment"># Update statistics</span>
+                            results[<span class="string">'total_requests'</span>] += 1
+                            results[<span class="string">f"status_{parsed['status']}"</span>] += 1
+                            
+                            <span class="keyword">if</span> parsed[<span class="string">'status'</span>] >= 500:
+                                results[<span class="string">'server_errors'</span>] += 1
+                    
+                    <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+                        <span class="comment"># Detailed error logging</span>
+                        error_info = {
+                            <span class="string">'line_number'</span>: line_num,
+                            <span class="string">'error'</span>: <span class="function">str</span>(e),
+                            <span class="string">'line_preview'</span>: line[:100]
+                        }
+                        errors.append(error_info)
+                        
+                        <span class="keyword">self</span>.logger.debug(<span class="string">f"Line {line_num} error: {e}"</span>)
+                        
+                        <span class="comment"># Continue processing despite errors</span>
+                        <span class="keyword">continue</span>
+            
+            <span class="comment"># Debug logging</span>
+            <span class="keyword">self</span>.logger.debug(<span class="string">f"Processed {line_num} total lines"</span>)
+            <span class="keyword">self</span>.logger.debug(<span class="string">f"Found {len(errors)} problematic lines"</span>)
+            
+        <span class="keyword">except</span> FileNotFoundError:
+            <span class="keyword">self</span>.logger.error(<span class="string">f"Log file not found: {self.log_file}"</span>)
+            <span class="keyword">raise</span>
+        <span class="keyword">except</span> IOError <span class="keyword">as</span> e:
+            <span class="keyword">self</span>.logger.error(<span class="string">f"IO Error reading file: {e}"</span>)
+            <span class="keyword">raise</span>
+        
+        <span class="keyword">return</span> {
+            <span class="string">'statistics'</span>: <span class="function">dict</span>(results),
+            <span class="string">'errors'</span>: errors,
+            <span class="string">'summary'</span>: {
+                <span class="string">'lines_processed'</span>: line_num,
+                <span class="string">'successful_lines'</span>: results[<span class="string">'total_requests'</span>],
+                <span class="string">'error_lines'</span>: <span class="function">len</span>(errors),
+                <span class="string">'completion_time'</span>: datetime.now().isoformat()
+            }
+        }
+    
+    <span class="keyword">def</span> <span class="function">parse_log_line</span>(<span class="keyword">self</span>, line):
+        <span class="comment"># Implementation of log parsing</span>
+        <span class="keyword">pass</span>
+            </div>
+            
+            <div class="solution-box">
+                <h3>🎉 Key Achievements:</h3>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li><strong>Memory Efficient:</strong> Processes GBs of logs line by line</li>
+                    <li><strong>Robust:</strong> Continues processing despite errors</li>
+                    <li><strong>Informative:</strong> Logs errors with context</li>
+                    <li><strong>Safe:</strong> Files automatically closed</li>
+                    <li><strong>Debuggable:</strong> Detailed logging and error tracking</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 8: Summary & Best Practices -->
+        <div class="slide" id="slide8">
+            <h1>📚 Summary & Best Practices</h1>
+            
+            <div class="visualization">
+                <div style="flex: 1; text-align: center;">
+                    <h3>💡 File Operations</h3>
+                    <p>Always use context managers</p>
+                    <p>Process large files line by line</p>
+                    <p>Specify encoding explicitly</p>
+                </div>
+                <div style="flex: 1; text-align: center;">
+                    <h3>🛡️ Exception Handling</h3>
+                    <p>Catch specific exceptions</p>
+                    <p>Never use bare except:</p>
+                    <p>Log with context</p>
+                </div>
+                <div style="flex: 1; text-align: center;">
+                    <h3>🔗 Context Managers</h3>
+                    <p>Use 'with' for resources</p>
+                    <p>Create custom managers</p>
+                    <p>Ensure cleanup happens</p>
+                </div>
+                <div style="flex: 1; text-align: center;">
+                    <h3>🐛 Debugging</h3>
+                    <p>Use logging strategically</p>
+                    <p>Add progress indicators</p>
+                    <p>Use pdb for complex issues</p>
+                </div>
+            </div>
+            
+            <div class="problem-box" style="background: #d4edda; border-color: #c3e6cb;">
+                <h3>✅ Real-World Application:</h3>
+                <p style="margin-top: 10px; font-size: 1.1em;">
+                    This log analyzer can handle:
+                </p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Web server logs (Apache, Nginx)</li>
+                    <li>Application logs</li>
+                    <li>Security audit logs</li>
+                    <li>Any structured log files</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin-top: 40px;">
+                <h2 style="color: #1a2980;">🎓 Your Mission:</h2>
+                <p style="font-size: 1.2em; margin-top: 20px;">
+                    Take these concepts and build your own data processor!
+                </p>
+                <p style="margin-top: 10px;">
+                    Start with small files, add error handling, then scale up.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Navigation Buttons -->
+        <div class="nav-buttons">
+            <button id="prevBtn" onclick="prevSlide()" disabled>← Previous</button>
+            <div class="slide-counter">
+                Slide <span id="currentSlide">1</span> of <span id="totalSlides">8</span>
+            </div>
+            <button id="nextBtn" onclick="nextSlide()">Next →</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+        
+        function showSlide(n) {
+            // Hide all slides
+            document.querySelectorAll('.slide').forEach(slide => {
+                slide.classList.remove('active');
+            });
+            
+            // Show current slide
+            document.getElementById(`slide${n}`).classList.add('active');
+            
+            // Update counter
+            document.getElementById('currentSlide').textContent = n;
+            
+            // Update buttons
+            document.getElementById('prevBtn').disabled = n === 1;
+            document.getElementById('nextBtn').disabled = n === totalSlides;
+        }
+        
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        }
+        
+        function prevSlide() {
+            if (currentSlide > 1) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        }
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+        
+        // Touch swipe for mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+        
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            
+            if (touchStartX - touchEndX > swipeThreshold) {
+                // Swipe left
+                nextSlide();
+            }
+            
+            if (touchEndX - touchStartX > swipeThreshold) {
+                // Swipe right
+                prevSlide();
+            }
+        }
+        
+        // Initialize
+        showSlide(1);
+    </script>
+</body>
+</html>

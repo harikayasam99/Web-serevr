@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analysis Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Full-page gradient background */
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: white; /* optional for text readability */
+        }
+
+        /* Card styling */
+        .card {
+            background: rgba(255, 255, 255, 0.9); /* semi-transparent so gradient is visible */
+            color: #333; /* text inside card remains dark */
+        }
+
+        /* Make chart responsive and limited in height */
+        #statusChart {
+            max-width: 600px;
+            max-height: 300px;
+            margin: auto;
+        }
+
+        /* Optional: center the card vertically */
+        .container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card shadow p-4 w-100" style="max-width: 700px;">
+        <h2 class="mb-3">📊 Analysis Results</h2>
+        <p class="text-muted">File: {{ filename }}</p>
+
+        <ul class="list-group mb-4">
+            <li class="list-group-item">Total Requests: {{ results.total_requests }}</li>
+            <li class="list-group-item">Server Errors (500+): {{ results.server_errors }}</li>
+            <li class="list-group-item">Invalid Lines: {{ results.invalid_lines }}</li>
+        </ul>
+
+        <h5 class="text-center mb-3">Status Code Breakdown</h5>
+        <canvas id="statusChart" height="250"></canvas>
+
+        <a href="/" class="btn btn-secondary mt-4">⬅ Analyze Another File</a>
+    </div>
+</div>
+
+<script>
+    const rawData = '{{ chart_data | safe }}';
+    const chartData = JSON.parse(rawData);
+
+    const ctx = document.getElementById("statusChart").getContext("2d");
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: chartData.labels,
+            datasets: [{
+                label: "Requests",
+                data: chartData.values,
+                backgroundColor: 'rgba(110, 9, 9, 1)',
+                borderColor: 'rgba(244, 224, 224, 1)',
+                borderWidth: 1.5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y + " requests";
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
